@@ -2,13 +2,13 @@ import os
 from flask import Flask, jsonify
 from flask_cors import CORS
 
-# Define the Flask application object named 'app'
+# Initialize Flask application
 app = Flask(__name__)
 
-# Enable CORS for all routes (suitable for classroom demos and frontend integration)
+# Enable Cross-Origin Resource Sharing
 CORS(app)
 
-# Fictional sample data stored in memory (read-only, no database)
+# Sample course data
 COURSES = [
     {
         "id": 1,
@@ -49,9 +49,25 @@ COURSES = [
 ]
 
 
+# HOME ROUTE
+@app.route("/", methods=["GET"])
+def home():
+    return jsonify({
+        "message": "Welcome to Student Course API",
+        "status": "running",
+        "service": "student-course-api",
+        "endpoints": [
+            "/api/health",
+            "/api/courses",
+            "/api/courses/1",
+            "/api/courses/9999"
+        ]
+    }), 200
+
+
+# HEALTH CHECK ROUTE
 @app.route("/api/health", methods=["GET"])
 def health_check():
-    """Health check endpoint to verify the API service is running."""
     return jsonify({
         "status": "ok",
         "service": "student-course-api",
@@ -59,33 +75,40 @@ def health_check():
     }), 200
 
 
+# GET ALL COURSES
 @app.route("/api/courses", methods=["GET"])
 def get_courses():
-    """Return all fictional courses as a JSON array."""
     return jsonify(COURSES), 200
 
 
+# GET COURSE BY ID
 @app.route("/api/courses/<course_id>", methods=["GET"])
 def get_course_by_id(course_id):
-    """Return a single course matching the given integer ID."""
-    # Validate that the passed ID is a valid positive integer
+
+    # Validate course ID
     try:
         parsed_id = int(course_id)
+
     except ValueError:
         return jsonify({
             "error": "Invalid course ID",
             "message": f"'{course_id}' is not a valid integer. Please provide a numeric ID."
         }), 400
 
+    # Check if ID is positive
     if parsed_id <= 0:
         return jsonify({
             "error": "Invalid course ID",
             "message": "Course ID must be a positive integer."
         }), 400
 
-    # Search the fictional sample data for a matching course
-    course = next((c for c in COURSES if c["id"] == parsed_id), None)
+    # Find course
+    course = next(
+        (c for c in COURSES if c["id"] == parsed_id),
+        None
+    )
 
+    # Return 404 if course does not exist
     if course is None:
         return jsonify({
             "error": "Course not found",
@@ -95,16 +118,19 @@ def get_course_by_id(course_id):
     return jsonify(course), 200
 
 
+# HANDLE UNKNOWN ROUTES
 @app.errorhandler(404)
-def handle_not_found(_error):
-    """Return JSON instead of an HTML page for unknown routes."""
+def handle_not_found(error):
     return jsonify({
         "error": "Not found",
         "message": "The requested endpoint does not exist."
     }), 404
 
 
+# RUN APPLICATION
 if __name__ == "__main__":
-    # Read PORT from environment variables (defaulting to 5000) and bind to 0.0.0.0
     port = int(os.environ.get("PORT", 5000))
-    app.run(host="0.0.0.0", port=port)
+    app.run(
+        host="0.0.0.0",
+        port=port
+    )
